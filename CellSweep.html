@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CellSweep · 笔记本分享检查</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#132f36;--blue:#1658cc;--line:#d9e3e9;--muted:#516571}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:15px/1.65 system-ui,"PingFang SC",sans-serif}
+main,header,footer{max-width:940px;margin:auto;padding:0 26px}
+header,footer,.row,.fileline,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:78px}
+.logo{display:flex;align-items:center;gap:9px;font-size:20px;letter-spacing:-.6px}
+.offline{font-size:13px;color:#116553;display:flex;align-items:center;gap:7px}
+.offline:before{content:"";width:8px;height:8px;background:#1ca17e;border-radius:50%}
+.lead{background:#112f37;border-radius:22px;color:white;padding:34px 36px;position:relative;overflow:hidden}
+.lead svg{position:absolute;right:22px;top:12px;width:225px}
+.kicker{color:#90ead0;font:600 12px ui-monospace,monospace;letter-spacing:1.9px}
+h1{font-size:clamp(26px,4vw,38px);letter-spacing:-1.2px;line-height:1.3;margin:12px 0}
+p{margin:5px 0;color:var(--muted)}
+.lead p{color:#cee1e7;max-width:70%}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:25px;margin-top:16px}
+h2{font-size:19px;margin:0;letter-spacing:-.4px}
+[hidden]{display:none!important}
+button{cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:var(--blue);background:#ebf2ff;padding:11px 17px;border:0;border-radius:11px;min-height:44px}
+.primary{color:white;background:var(--blue)}
+button:hover{filter:brightness(.94)}
+button:disabled{background:#e3e9ef;color:#617081;cursor:default}
+button:focus-visible,textarea:focus{outline:3px solid #6cbdfb;outline-offset:3px}
+.fileline,.actions{flex-wrap:wrap}
+.fileline p,.note,footer,small{font-size:13px;color:var(--muted)}
+.actions{justify-content:flex-start;gap:9px}
+#upload.over{border:2px dashed var(--blue);background:#f0f6ff}
+#message{color:#994018;font-weight:500}
+#message:not(:empty){margin:12px 0}
+#filename{overflow-wrap:anywhere}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+.metric{border:1px solid var(--line);border-radius:13px;padding:14px 16px;color:var(--muted);font-size:13px}
+.metric b{font-size:30px;color:var(--ink);display:block;line-height:1.25;font-variant-numeric:tabular-nums}
+#state{padding:12px 15px;background:#fff4e4;color:#944819;border-radius:10px;font-size:14px}
+#state.ready{background:#e5f7ef;color:#14604b}
+.item{padding:15px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.item:last-child{border:0}
+.item b{display:block}
+.item button{flex:none}
+textarea{display:block;width:100%;font:16px/1.55 ui-monospace,monospace;border:1px solid #b2c3d0;border-radius:12px;padding:12px;resize:vertical;margin:10px 0}
+details{margin:12px 0}
+summary{cursor:pointer;font-weight:600}
+label{display:block;padding:11px 0;color:#944819}
+input[type=checkbox]{vertical-align:middle;width:19px;height:19px}
+footer{padding-top:20px;padding-bottom:28px}
+footer span:last-child{font-family:monospace}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+@media(max-width:730px){
+  main,header,footer{padding-left:15px;padding-right:15px}
+  header{height:64px}
+  .lead{padding:25px 19px;border-radius:17px}
+  .lead p{max-width:100%;font-size:14px}
+  .lead svg{display:none}
+  .panel{padding:17px}
+  .fileline .actions{width:100%}
+  .actions button{flex:1;white-space:nowrap;padding:10px 11px}
+  .metric{padding:10px 8px;font-size:12px}
+  .metric b{font-size:25px}
+  .metrics{gap:6px}
+}
+</style>
+</head>
+<body>
+<header>
+<b class="logo"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+<rect width="32" height="32" rx="9" fill="#1658cc"/><path d="M9 10h14M9 16h8M9 22h4m4-1 3 3 6-8" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>CellSweep</b>
+<span class="offline">本机离线处理</span>
+</header>
+<main>
+<section class="lead">
+<div class="kicker">BOQING-AI &nbsp; / &nbsp; NOTEBOOKS</div>
+<h1>分享前，检查你的笔记本</h1>
+<p>移除运行输出和元数据，定位疑似凭据。<br>原文件保持不变，代码不会执行。</p>
+<svg viewBox="0 0 230 176" aria-hidden="true">
+<g transform="translate(105 75) rotate(-10)" stroke="#6acbad" stroke-width="1.4">
+<rect x="-53" y="-48" width="122" height="116" rx="13" fill="#1b494e"/>
+<rect x="-64" y="-58" width="122" height="116" rx="13" fill="#163940"/>
+<rect x="-75" y="-68" width="122" height="116" rx="13" fill="#23555b"/>
+<g stroke-width="5" stroke-linecap="round"><path d="M-53-42h58M-53-23h36M-53-4h64M-53 15h24" stroke="#c2ebe0"/></g>
+<circle cx="36" cy="35" r="31" fill="#90ead0"/><path d="M22 35l10 10 18-21" fill="none" stroke="#11383b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+</section>
+<section class="panel fileline" id="upload">
+<div><h2>打开 .ipynb 文件</h2><p>Colab 或 Jupyter · 最大 16 MiB · 支持拖放</p></div>
+<div class="actions">
+<input type="file" id="file" hidden accept=".ipynb,application/json">
+<button id="choose" class="primary">选择文件</button>
+<button id="example">试用示例</button>
+</div>
+</section>
+<div id="message" role="alert"></div>
+<section class="panel" id="result" hidden>
+<div class="row"><h2 id="filename"></h2><button id="clear">清空</button></div>
+<div class="metrics">
+<div class="metric"><b id="cells"></b>单元总数</div>
+<div class="metric"><b id="outputs"></b>待移除输出</div>
+<div class="metric"><b id="reviews"></b>需人工复核</div>
+</div>
+<div id="state" role="status"></div>
+<div id="issues"></div>
+<div id="editor" hidden>
+<label for="source" id="editLabel"></label>
+<textarea id="source" rows="6" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+<div class="actions"><button id="save" class="primary">应用并复查</button><button id="cancel">取消</button></div>
+</div>
+<label id="attachLabel" hidden><input type="checkbox" id="drop"> 确认移除全部附件，引用图片可能失效</label>
+<details><summary id="summary"></summary><div id="changes"></div></details>
+<hr>
+<div class="actions">
+<button class="primary" id="download" disabled>下载清理副本</button>
+<button id="report">导出检查报告</button>
+</div>
+</section>
+<section class="panel">
+<h2>分享前再确认</h2>
+<p>清理会重置执行计数和单元 ID，移除输出、内核配置、标签、GPU 偏好及其他元数据。请保留原件，复查代码、文字、路径、个人信息和链接。</p>
+<p class="note">规则可能误报或漏报。报告只含位置、规则和计数。已公开的真实密钥应立即撤销并更换。</p>
+</section>
+</main>
+<footer><span>CellSweep · 0.1.0</span><span>nbformat 4.0 – 4.5</span></footer>
+<script>'use strict';
+// Shared by the browser and the CLI. Keep this module free of I/O.
+const MAX_BYTES = 16 * 1024 * 1024;
+
+const record = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const sourceOK = x => typeof x === 'string' ||
+  (Array.isArray(x) && x.every(part => typeof part === 'string'));
+
+function readNotebook(text) {
+  if (new TextEncoder().encode(text).length > MAX_BYTES) throw Error('SIZE');
+  let book;
+  try {
+    book = JSON.parse(text.replace(/^\uFEFF/, ''));
+  } catch {
+    // JSON.parse messages in recent engines can echo sensitive input.
+    throw Error('JSON');
+  }
+  if (!record(book) || book.nbformat !== 4 || !record(book.metadata) ||
+      !Number.isSafeInteger(book.nbformat_minor) || book.nbformat_minor < 0 ||
+      book.nbformat_minor > 5 || !Array.isArray(book.cells)) throw Error('FORMAT');
+  const ids = new Set();
+  for (const cell of book.cells) {
+    if (!record(cell) || !['code', 'markdown', 'raw'].includes(cell.cell_type) ||
+        !sourceOK(cell.source) || !record(cell.metadata)) throw Error('CELL');
+    if (cell.cell_type === 'code' && (!Array.isArray(cell.outputs) ||
+        !(cell.execution_count === null ||
+          (Number.isSafeInteger(cell.execution_count) && cell.execution_count >= 0)))) {
+      throw Error('CELL');
+    }
+    if ('attachments' in cell && (cell.cell_type === 'code' || !record(cell.attachments))) {
+      throw Error('CELL');
+    }
+    if ('id' in cell || book.nbformat_minor >= 5) {
+      if (typeof cell.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(cell.id) ||
+          ids.has(cell.id)) throw Error('ID');
+      ids.add(cell.id);
+    }
+  }
+  return book;
+}
+
+const patterns = [
+  ['TOKEN', /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[\w]{20,}|hf_[A-Za-z0-9]{16,}|AIza[\w-]{30,}|AKIA[A-Z0-9]{16})/],
+  ['BEARER', /\bBearer[ \t]+[a-z0-9._~+/-]{8,}/i],
+  ['KEY_BLOCK', /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/],
+  ['CREDENTIAL_URL', /\b[a-z][\w+.-]{1,20}:\/\/[^\s/:@]+:[^\s/@]+@/i],
+  ['SIGNED_LINK', /[?&](?:X-Amz-Signature|X-Goog-Signature|access_token|sig)=[^&\s"']{6,}/i],
+  ['LITERAL', /(?:^|[^\w]|_)(?:api[_-]?key|access[_-]?key|token|password|passwd|secret|auth[_-]?token)["']?\]?[ \t]*[:=][ \t]*(?:["'][^"'\r\n]{4,}["']|[a-z0-9_+./=-]{6,}(?=[\s,;#]|$))/i],
+];
+
+function inspect(text, cell, add) {
+  // Split after joining source fragments. Never attach the match to a finding.
+  let line = 1;
+  for (const part of text.matchAll(/[^\r\n]+|\r\n?|\n/g)) {
+    if (part[0][0] === '\r' || part[0][0] === '\n') {
+      line++;
+      continue;
+    }
+    for (const [rule, re] of patterns) {
+      if (re.test(part[0])) add(rule, cell, line, 'review');
+    }
+  }
+}
+
+function sourceText(cell) {
+  return Array.isArray(cell.source) ? cell.source.join('') : cell.source;
+}
+
+// Construct an allow-listed copy. No unrecognized keys are copied through.
+function analyze(book, {dropAttachments = false} = {}) {
+  const blockers = [], changes = [];
+  let removed = 0, review = 0, outputs = 0;
+  function add(rule, cell = 0, line = 0, action = 'remove') {
+    if (action === 'review') review++;
+    else removed++;
+    const target = action === 'review' ? blockers : changes;
+    if (target.length < 200) target.push({rule, cell, line, action});
+  }
+  const extra = (obj, keys) => Object.keys(obj).some(k => !keys.includes(k));
+  if (Object.keys(book.metadata).length) add('BOOK_META');
+  if (extra(book, ['metadata', 'cells', 'nbformat', 'nbformat_minor'])) add('EXTENSION');
+  const cells = book.cells.map((cell, index) => {
+    const n = index + 1;
+    const out = {cell_type: cell.cell_type, metadata: {}, source: cell.source};
+    if (book.nbformat_minor >= 5) {
+      // Stable, non-identifying IDs; custom IDs can themselves contain tokens.
+      out.id = 'cell-' + n;
+    }
+    if (out.id !== cell.id) add('CELL_ID', n);
+    if (Object.keys(cell.metadata).length) add('CELL_META', n);
+    if (cell.cell_type === 'code') {
+      outputs += cell.outputs.length;
+      if (cell.outputs.length) add('OUTPUT', n);
+      if (cell.execution_count !== null) add('COUNT', n);
+      out.execution_count = null;
+      out.outputs = [];
+    }
+    if (extra(cell, [...Object.keys(out), 'id', 'attachments'])) add('EXTENSION', n);
+    if (cell.attachments && Object.keys(cell.attachments).length) {
+      add('ATTACHMENT', n, 0, dropAttachments ? 'remove' : 'review');
+    }
+    inspect(sourceText(cell), n, add);
+    return out;
+  });
+  const result = {nbformat: 4, nbformat_minor: book.nbformat_minor, metadata: {}, cells};
+  const clean = review ? null : JSON.stringify(result, null, 1) + '\n';
+  if (clean && new TextEncoder().encode(clean).length > MAX_BYTES) throw Error('SIZE');
+  const findings = [...blockers, ...changes].slice(0, 200);
+  const report = {cells: cells.length, outputs, removed, review, findings,
+    omitted: review + removed - findings.length};
+  return {clean, report};
+}
+
+const demo = {"nbformat":4,"nbformat_minor":5,"metadata":{"accelerator":"GPU","colab":{"provenance":[]}},"cells":[{"cell_type":"markdown","id":"intro","metadata":{},"source":"# T4 budget example · 演示数据"},{"cell_type":"code","id":"budget","metadata":{"outputId":"example"},"source":["rate, minutes = 1.32, 5\n","print(round(rate * minutes / 60, 3))"],"execution_count":8,"outputs":[{"output_type":"stream","name":"stdout","text":"0.11\n"}]},{"cell_type":"code","id":"credential","metadata":{},"source":["import os\n","api_key = 'DEMO_VALUE_ONLY'  # Synthetic example"],"execution_count":null,"outputs":[]}]};
+const el = id => document.getElementById(id);
+const names = {
+  TOKEN: '疑似服务密钥', BEARER: '授权令牌', KEY_BLOCK: '私钥标记',
+  CREDENTIAL_URL: '网址含账号和密码', SIGNED_LINK: '签名链接',
+  LITERAL: '疑似写在代码中的凭据', BOOK_META: '移除笔记本元数据',
+  CELL_META: '移除单元元数据', OUTPUT: '删除运行输出', COUNT: '重置执行计数',
+  CELL_ID: '规范化单元 ID', EXTENSION: '移除非标准字段', ATTACHMENT: '内嵌附件'
+};
+let current, analysis, editing, generation = 0, isDemo = false;
+function closeEditor() {
+  el('editor').hidden = true;
+  el('source').value = '';
+  editing = null;
+  el('download').disabled = !analysis?.clean;
+}
+function reset() {
+  generation++;
+  current = analysis = null;
+  isDemo = false;
+  closeEditor();
+  el('file').value = '';
+  el('drop').checked = false;
+  el('result').hidden = true;
+  el('filename').textContent = el('message').textContent = '';
+  el('issues').replaceChildren();
+  el('changes').replaceChildren();
+}
+function edit(number) {
+  if (editing !== null && number !== editing) {
+    el('message').textContent = '请先应用或取消当前编辑。';
+    return;
+  }
+  if (editing === number) return;
+  editing = number;
+  el('editLabel').textContent = '第 ' + number + ' 个单元 · 请将凭据改用环境变量，或手动删除敏感内容。';
+  el('source').value = sourceText(current.cells[number - 1]);
+  el('editor').hidden = false;
+  el('download').disabled = true;
+  el('source').focus();
+}
+function showItem(item) {
+  const row = document.createElement('div');
+  row.className = 'item row';
+  const label = document.createElement('div');
+  const title = document.createElement('b');
+  title.textContent = names[item.rule];
+  const pos = document.createElement('small');
+  pos.textContent = (item.cell ? '单元 ' + item.cell : '整个笔记本') +
+    (item.line ? ' · 第 ' + item.line + ' 行' : '') + ' · ' + item.rule;
+  label.append(title, pos);
+  row.append(label);
+  if (item.action === 'review' && item.line) {
+    const btn = document.createElement('button');
+    btn.textContent = '查看并修改';
+    btn.onclick = () => edit(item.cell);
+    row.append(btn);
+  }
+  el(item.action === 'review' ? 'issues' : 'changes').append(row);
+}
+function refresh() {
+  el('message').textContent = '';
+  analysis = analyze(current, {dropAttachments: el('drop').checked});
+  const r = analysis.report;
+  el('result').hidden = false;
+  el('cells').textContent = r.cells;
+  el('outputs').textContent = r.outputs;
+  el('reviews').textContent = r.review;
+  el('issues').replaceChildren();
+  el('changes').replaceChildren();
+  el('state').className = r.review ? '' : 'ready';
+  el('state').textContent = r.review ?
+    '请先处理下列项目，完成后可下载副本。' :
+    '未发现需要复核的规则命中。请在分享前自行复查副本。';
+  if (r.omitted) el('state').textContent += ' 另有 ' + r.omitted + ' 项未显示，建议分拆文件后检查。';
+  for (const item of r.findings) showItem(item);
+  if (isDemo && r.review) {
+    const fix = document.createElement('button');
+    fix.textContent = '演示修复 · 改用环境变量';
+    fix.onclick = () => {
+      current.cells[2].source = ['import os\n', 'api_key = os.environ["API_KEY"]'];
+      closeEditor();
+      refresh();
+    };
+    el('issues').append(fix);
+  }
+  el('summary').textContent = '自动清理明细（' + r.removed + ' 项）';
+  el('attachLabel').hidden = !current.cells.some(c => Object.keys(c.attachments || {}).length);
+  el('download').disabled = !analysis.clean || editing !== null;
+}
+function fail(err) {
+  reset();
+  el('message').textContent = err.message === 'SIZE' ? '文件或副本超过 16 MiB，请分拆后重试。' :
+    '无法打开。请检查 UTF-8、文件格式、单元结构和 ID，支持 nbformat 4.0–4.5。';
+}
+async function openFile(file) {
+  if (!file) return;
+  reset();
+  const id = generation;
+  try {
+    if (file.size > MAX_BYTES) throw Error('SIZE');
+    const buffer = await file.arrayBuffer();
+    if (generation !== id) return;
+    current = readNotebook(new TextDecoder('utf-8', {fatal:true}).decode(buffer));
+    el('filename').textContent = file.name;
+    refresh();
+  } catch (err) {
+    if (generation === id) fail(err);
+  }
+}
+function download(content, name) {
+  if (!content) return;
+  const url = URL.createObjectURL(new Blob([content], {type: 'application/octet-stream'}));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+el('clear').onclick = reset;
+el('choose').onclick = () => el('file').click();
+el('file').onchange = e => openFile(e.target.files[0]);
+el('example').onclick = () => {
+  reset();
+  isDemo = true;
+  current = readNotebook(JSON.stringify(demo));
+  el('filename').textContent = 'demo.ipynb';
+  refresh();
+};
+el('upload').ondragover = e => { e.preventDefault(); el('upload').classList.add('over'); };
+el('upload').ondragleave = () => el('upload').classList.remove('over');
+el('upload').ondrop = e => {
+  e.preventDefault();
+  el('upload').classList.remove('over');
+  openFile(e.dataTransfer.files[0]);
+};
+el('cancel').onclick = () => { closeEditor(); el('message').textContent = ''; };
+el('save').onclick = () => {
+  current.cells[editing - 1].source = el('source').value;
+  isDemo = false;
+  closeEditor();
+  try { refresh(); } catch (err) { fail(err); }
+};
+el('drop').onchange = () => {
+  try { refresh(); } catch (err) { fail(err); }
+};
+el('download').onclick = () => download(analysis.clean, 'notebook.cleaned.ipynb');
+el('report').onclick = () => download(JSON.stringify(analysis.report, null, 2), 'cellsweep-report.json');
+</script>
+</body>
+</html>

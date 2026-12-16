@@ -1,0 +1,14 @@
+{
+  "name": "boqing-cellsweep",
+  "version": "0.1.0",
+  "description": "Offline preflight checks for sharing Colab and Jupyter notebooks",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build": "node scripts/build.mjs",
+    "check": "node cli.mjs check examples/clean.ipynb"
+  }
+}

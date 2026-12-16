@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local notebook inputs and private reports
+/local-notebooks/
+*.cleaned.ipynb
+cellsweep-report.json

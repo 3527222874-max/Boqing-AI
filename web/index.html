@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CellSweep · 笔记本分享检查</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#132f36;--blue:#1658cc;--line:#d9e3e9;--muted:#516571}
+body{margin:0;background:#f3f6f9;color:var(--ink);font:15px/1.65 system-ui,"PingFang SC",sans-serif}
+main,header,footer{max-width:940px;margin:auto;padding:0 26px}
+header,footer,.row,.fileline,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:78px}
+.logo{display:flex;align-items:center;gap:9px;font-size:20px;letter-spacing:-.6px}
+.offline{font-size:13px;color:#116553;display:flex;align-items:center;gap:7px}
+.offline:before{content:"";width:8px;height:8px;background:#1ca17e;border-radius:50%}
+.lead{background:#112f37;border-radius:22px;color:white;padding:34px 36px;position:relative;overflow:hidden}
+.lead svg{position:absolute;right:22px;top:12px;width:225px}
+.kicker{color:#90ead0;font:600 12px ui-monospace,monospace;letter-spacing:1.9px}
+h1{font-size:clamp(26px,4vw,38px);letter-spacing:-1.2px;line-height:1.3;margin:12px 0}
+p{margin:5px 0;color:var(--muted)}
+.lead p{color:#cee1e7;max-width:70%}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:25px;margin-top:16px}
+h2{font-size:19px;margin:0;letter-spacing:-.4px}
+[hidden]{display:none!important}
+button{cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:var(--blue);background:#ebf2ff;padding:11px 17px;border:0;border-radius:11px;min-height:44px}
+.primary{color:white;background:var(--blue)}
+button:hover{filter:brightness(.94)}
+button:disabled{background:#e3e9ef;color:#617081;cursor:default}
+button:focus-visible,textarea:focus{outline:3px solid #6cbdfb;outline-offset:3px}
+.fileline,.actions{flex-wrap:wrap}
+.fileline p,.note,footer,small{font-size:13px;color:var(--muted)}
+.actions{justify-content:flex-start;gap:9px}
+#upload.over{border:2px dashed var(--blue);background:#f0f6ff}
+#message{color:#994018;font-weight:500}
+#message:not(:empty){margin:12px 0}
+#filename{overflow-wrap:anywhere}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+.metric{border:1px solid var(--line);border-radius:13px;padding:14px 16px;color:var(--muted);font-size:13px}
+.metric b{font-size:30px;color:var(--ink);display:block;line-height:1.25;font-variant-numeric:tabular-nums}
+#state{padding:12px 15px;background:#fff4e4;color:#944819;border-radius:10px;font-size:14px}
+#state.ready{background:#e5f7ef;color:#14604b}
+.item{padding:15px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.item:last-child{border:0}
+.item b{display:block}
+.item button{flex:none}
+textarea{display:block;width:100%;font:16px/1.55 ui-monospace,monospace;border:1px solid #b2c3d0;border-radius:12px;padding:12px;resize:vertical;margin:10px 0}
+details{margin:12px 0}
+summary{cursor:pointer;font-weight:600}
+label{display:block;padding:11px 0;color:#944819}
+input[type=checkbox]{vertical-align:middle;width:19px;height:19px}
+footer{padding-top:20px;padding-bottom:28px}
+footer span:last-child{font-family:monospace}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+@media(max-width:730px){
+  main,header,footer{padding-left:15px;padding-right:15px}
+  header{height:64px}
+  .lead{padding:25px 19px;border-radius:17px}
+  .lead p{max-width:100%;font-size:14px}
+  .lead svg{display:none}
+  .panel{padding:17px}
+  .fileline .actions{width:100%}
+  .actions button{flex:1;white-space:nowrap;padding:10px 11px}
+  .metric{padding:10px 8px;font-size:12px}
+  .metric b{font-size:25px}
+  .metrics{gap:6px}
+}
+</style>
+</head>
+<body>
+<header>
+<b class="logo"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+<rect width="32" height="32" rx="9" fill="#1658cc"/><path d="M9 10h14M9 16h8M9 22h4m4-1 3 3 6-8" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>CellSweep</b>
+<span class="offline">本机离线处理</span>
+</header>
+<main>
+<section class="lead">
+<div class="kicker">BOQING-AI &nbsp; / &nbsp; NOTEBOOKS</div>
+<h1>分享前，检查你的笔记本</h1>
+<p>移除运行输出和元数据，定位疑似凭据。<br>原文件保持不变，代码不会执行。</p>
+<svg viewBox="0 0 230 176" aria-hidden="true">
+<g transform="translate(105 75) rotate(-10)" stroke="#6acbad" stroke-width="1.4">
+<rect x="-53" y="-48" width="122" height="116" rx="13" fill="#1b494e"/>
+<rect x="-64" y="-58" width="122" height="116" rx="13" fill="#163940"/>
+<rect x="-75" y="-68" width="122" height="116" rx="13" fill="#23555b"/>
+<g stroke-width="5" stroke-linecap="round"><path d="M-53-42h58M-53-23h36M-53-4h64M-53 15h24" stroke="#c2ebe0"/></g>
+<circle cx="36" cy="35" r="31" fill="#90ead0"/><path d="M22 35l10 10 18-21" fill="none" stroke="#11383b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+</section>
+<section class="panel fileline" id="upload">
+<div><h2>打开 .ipynb 文件</h2><p>Colab 或 Jupyter · 最大 16 MiB · 支持拖放</p></div>
+<div class="actions">
+<input type="file" id="file" hidden accept=".ipynb,application/json">
+<button id="choose" class="primary">选择文件</button>
+<button id="example">试用示例</button>
+</div>
+</section>
+<div id="message" role="alert"></div>
+<section class="panel" id="result" hidden>
+<div class="row"><h2 id="filename"></h2><button id="clear">清空</button></div>
+<div class="metrics">
+<div class="metric"><b id="cells"></b>单元总数</div>
+<div class="metric"><b id="outputs"></b>待移除输出</div>
+<div class="metric"><b id="reviews"></b>需人工复核</div>
+</div>
+<div id="state" role="status"></div>
+<div id="issues"></div>
+<div id="editor" hidden>
+<label for="source" id="editLabel"></label>
+<textarea id="source" rows="6" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+<div class="actions"><button id="save" class="primary">应用并复查</button><button id="cancel">取消</button></div>
+</div>
+<label id="attachLabel" hidden><input type="checkbox" id="drop"> 确认移除全部附件，引用图片可能失效</label>
+<details><summary id="summary"></summary><div id="changes"></div></details>
+<hr>
+<div class="actions">
+<button class="primary" id="download" disabled>下载清理副本</button>
+<button id="report">导出检查报告</button>
+</div>
+</section>
+<section class="panel">
+<h2>分享前再确认</h2>
+<p>清理会重置执行计数和单元 ID，移除输出、内核配置、标签、GPU 偏好及其他元数据。请保留原件，复查代码、文字、路径、个人信息和链接。</p>
+<p class="note">规则可能误报或漏报。报告只含位置、规则和计数。已公开的真实密钥应立即撤销并更换。</p>
+</section>
+</main>
+<footer><span>CellSweep · 0.1.0</span><span>nbformat 4.0 – 4.5</span></footer>
+<script>/*__APP__*/</script>
+</body>
+</html>
