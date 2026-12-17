@@ -1,17 +1,28 @@
 # CellSweep · Boqing-AI
 
-**在分享 Colab 或 Jupyter 笔记本前，检查准备交出去的那一份。**
+**清空了 Colab 的运行输出，代码里的 API Key 还在吗？**
 
-CellSweep 是离线运行的笔记本清理工具。它能在浏览器里生成可复查的副本，也能在 Git 提交前直接读取暂存区。界面与命令行共用同一套规则。无需账号、API 密钥、GPU 或运行中的 Python 内核。
+[**免费试用 · 打开内置示例**](https://cellsweep-boqing.wbqnb6660411.chatgpt.site/#demo) · [Try the demo](https://cellsweep-boqing.wbqnb6660411.chatgpt.site/#demo) · [反馈问题](https://github.com/3527222874-max/Boqing-AI/issues/new/choose)
+
+CellSweep 在浏览器本地检查 Jupyter 和 Colab 的 `.ipynb` 文件。它会标出疑似凭据所在的单元和行，移除输出及元数据，生成一份可复查的副本。原文件保持不变。命令行还能直接检查 Git 暂存区。无需注册、上传笔记本或运行 Python。
 
 [下载单文件版](https://github.com/3527222874-max/Boqing-AI/raw/refs/heads/main/CellSweep.html) · [English](#english) · [规则和限制](#规则和限制) · [贡献指南](CONTRIBUTING.md) · [MIT](LICENSE)
 
 ## 一分钟试用
 
-1. 在仓库根目录打开 [CellSweep.html](CellSweep.html)，下载原文件，用现代浏览器打开。GitHub 的代码预览不会运行工具。若手机文件预览禁用脚本，请在电脑浏览器中打开。
-2. 点击 **试用示例**。示例有 3 个单元和 1 条输出。第 3 个单元第 2 行包含模拟凭据，下载按钮会锁定。
+1. [打开在线示例](https://cellsweep-boqing.wbqnb6660411.chatgpt.site/#demo)，不用准备自己的文件。也可以下载上方的单文件版，用电脑浏览器离线打开，点击 **试用示例**。
+2. 示例有 3 个单元和 1 条输出。第 3 个单元第 2 行包含模拟凭据，下载按钮会锁定。
 3. 点击 **演示修复**，再下载清理副本。重新导入副本，待移除输出和待复核项均应为 0。
 4. 处理自己的文件时，点击 **查看并修改**，将敏感文本移出源码，再点 **应用并复查**。导出报告只记录规则、位置和计数。检查完成后点 **清空**。
+
+<details>
+<summary>查看手机实测截图 · 定位模拟凭据</summary>
+
+<img src="docs/cellsweep-demo.png" width="320" alt="CellSweep 标出了示例笔记本第 3 个单元第 2 行的模拟凭据，等待人工复核">
+
+</details>
+
+发现误报或漏报？请用虚构值写一个能复现问题的最小例子，提交时请勿附上真实密钥或私人笔记本。
 
 代码里的 `os.environ["API_KEY"]` 需要在运行环境中另行设置对应变量。清理工具从不读取这个值。
 
@@ -60,7 +71,9 @@ node /path/to/Boqing-AI/cli.mjs staged --json
 
 ## English
 
-CellSweep is an offline preflight tool for sharing Jupyter and Colab notebooks. Download the root HTML file and open it locally, or run the CLI with Node.js 20+. The browser UI is in Chinese. The CLI and machine-readable reports use English rule IDs.
+[Try the sample notebook](https://cellsweep-boqing.wbqnb6660411.chatgpt.site/#demo) without uploading a file. Select **演示修复** to replace a mock credential with an environment variable reference and unlock the download.
+
+CellSweep is a local preflight tool for sharing Jupyter and Colab notebooks. Download the root HTML file and open it locally, or run the CLI with Node.js 20+. The browser UI is in Chinese. The CLI and machine-readable reports use English rule IDs.
 
 - Run `node cli.mjs check --json file.ipynb` for a report with positions and counts, without names or source text.
 - Run `node cli.mjs clean input.ipynb new.ipynb` to create a new copy. Existing files are never overwritten. Source findings block export. Removing embedded attachments requires explicit opt-in via `--drop-attachments`.
